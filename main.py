@@ -90,14 +90,23 @@ def fetch_live():
             payload = json.load(response)
     except Exception:
         return None
-    prices = payload.get("prices") or []
+    prices = payload.get("prices")
+    if prices is None:
+        prices = []
     if len(prices) < 2:
         return None
-    closes = [point[1] for point in prices]
+    closes = []
+    for point in prices:
+        closes.append(point[1])
     price = closes[-1]
-    day_low = min(closes)
-    day_high = max(closes)
     day_open = closes[0]
+    day_low = closes[0]
+    day_high = closes[0]
+    for close in closes[1:]:
+        if close < day_low:
+            day_low = close
+        if close > day_high:
+            day_high = close
     if day_open <= 0 or price <= 0:
         return None
     change_pct = (price - day_open) / day_open * 100.0
@@ -154,7 +163,10 @@ def snapshot_market():
 
 
 def output_dir():
-    return os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    configured = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if configured:
+        return configured
+    return "/output"
 
 
 def main():
